@@ -1,4 +1,9 @@
-# Static site (live)
+# Static site
 
-This branch holds the current static version of the site (`index.html`), deployed to Cloudflare Pages at https://ala-basira.pages.dev.
+| Branch | Site |
+| --- | --- |
+| `static-site` | Production: https://ala-basira.pages.dev |
+| `static-staging` | Staging (test first): https://ala-basira-staging.pages.dev |
+
+Flow: change `static-staging` first, check the staging site, then merge into `static-site`.
 The Next.js app on `main` is the long-term version.

@@ -555,43 +555,31 @@
           <p class="font-amiri text-base sm:text-lg leading-loose max-w-3xl mx-auto schedule-accent">
             وما اجتمع قوم في بيت من بيوت الله، يتلون كتاب الله، ويتدارسونه بينهم، إلا نزلت عليهم السكينة، وغشيتهم الرحمة، وحفتهم الملائكة، وذكرهم الله فيمن عنده.
           </p>
-          <button type="button" onclick="switchMainTab('circles')" class="text-sm sm:text-base font-bold text-[#5A7D5A] hover:underline cursor-pointer">
-            تفاصيل الحلقات ومراجع التحضير ←
-          </button>
-        </div>
-      </div>
-
-      <!-- 3. مجموعات الواتساب (QR قابلة للضغط) -->
-      <div id="groupsSection" class="space-y-6 scroll-mt-28">
-        <div class="text-center">
-          <h2 class="text-xl sm:text-2xl font-bold theme-text">مجموعات الواتساب</h2>
-          <p class="text-sm sm:text-base theme-muted mt-1">امسح الرمز أو اضغط عليه للانضمام</p>
-        </div>
-        <div class="community-groups grid grid-cols-3 gap-4 sm:gap-10 max-w-2xl mx-auto">
-          <!-- يتم توليد رموز QR عبر JavaScript -->
-        </div>
-      </div>
-
-      <hr class="section-rule">
-
-      <!-- 4. الفعاليات القادمة -->
-      <div class="space-y-4">
-        <div class="flex items-end justify-between gap-3">
-          <div>
-            <h2 class="text-xl sm:text-2xl font-bold theme-text flex items-center gap-2">
-              <span class="w-2.5 h-2.5 rounded-full bg-[#C5A059] animate-pulse"></span>
-              <span>الفعاليات القادمة</span>
-            </h2>
-            <p class="text-sm sm:text-base theme-muted mt-1">فعّل التذكير أو سجّل حضورك بضغطة زر</p>
+          <div class="flex flex-wrap items-center justify-center gap-x-5 gap-y-3">
+            <button type="button" id="groupsToggleBtn" onclick="toggleGroupsPanel()" aria-expanded="false" aria-controls="groupsSection"
+                    class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-sm sm:text-base font-bold border theme-border theme-text hover:border-[#5A7D5A] transition active:scale-95 cursor-pointer">
+              <svg class="w-5 h-5 text-[#25A35A]" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2zm5.8 14.01c-.24.68-1.42 1.3-1.95 1.38-.5.07-1.13.1-1.82-.12-.42-.13-.96-.31-1.65-.61-2.9-1.25-4.79-4.17-4.94-4.36-.14-.19-1.18-1.57-1.18-2.99s.75-2.12 1.01-2.41c.27-.29.58-.36.77-.36l.55.01c.18.01.41-.07.65.5.24.58.82 2 .89 2.15.07.14.12.31.02.5-.1.19-.14.31-.29.48l-.43.51c-.14.14-.29.3-.13.59.17.29.75 1.24 1.61 2 1.1.99 2.04 1.29 2.33 1.43.29.14.46.12.63-.07.17-.19.72-.84.91-1.13.19-.29.38-.24.65-.14.27.1 1.69.8 1.98.94.29.14.48.22.55.34.07.12.07.7-.17 1.38z"/></svg>
+              <span>انضم للمجموعات</span>
+              <svg id="groupsToggleChevron" class="w-4 h-4 theme-muted transition-transform" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+            </button>
+            <button type="button" onclick="switchMainTab('circles')" class="text-sm sm:text-base font-bold text-[#5A7D5A] hover:underline cursor-pointer">
+              تفاصيل الحلقات ومراجع التحضير ←
+            </button>
           </div>
-          <button type="button" onclick="openEventsModal()" class="text-sm font-bold text-[#5A7D5A] hover:underline whitespace-nowrap cursor-pointer">
-            عرض الكل ←
-          </button>
         </div>
 
-        <div id="homeUpcomingEventsStrip" class="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4">
-          <!-- يتم الحقن عبر JavaScript -->
+        <!-- مجموعات الواتساب: مخفية حتى الضغط على «انضم للمجموعات» -->
+        <div id="groupsSection" class="hidden animate-view space-y-4 pt-1 scroll-mt-28">
+          <p class="text-sm theme-muted text-center">امسح الرمز أو اضغط عليه للانضمام</p>
+          <div class="community-groups grid grid-cols-3 gap-4 sm:gap-10 max-w-xl mx-auto">
+            <!-- يتم توليد رموز QR عبر JavaScript -->
+          </div>
         </div>
+      </div>
+
+      <!-- 3. الفعاليات القادمة: سطر واحد مختصر -->
+      <div id="homeUpcomingEventsStrip" class="max-w-4xl mx-auto">
+        <!-- يتم الحقن عبر JavaScript -->
       </div>
 
       <hr class="section-rule">
@@ -812,7 +800,7 @@
           <span class="inline-block text-xs sm:text-sm font-bold px-3 py-0.5 rounded-full badge-brand mb-2">المكتبة الوقفية</span>
           <h2 class="text-xl sm:text-2xl font-bold theme-text">استعارة الكتب — مكتبة على بصيرة الوقفية</h2>
           <p class="text-sm sm:text-base theme-muted mt-1 leading-relaxed">
-            تصفح جميع كتب المكتبة واستعر ما يناسبك مجاناً مع خيار الاستلام من المسجد أو التوصيل
+            تصفح جميع كتب المكتبة واستعر ما يناسبك مجاناً مع الاستلام شخصياً أو من الحلقة أو من مسجد الجامعة
           </p>
         </div>
 
@@ -965,12 +953,12 @@
         <!-- نموذج التطوع -->
         <form id="volunteerForm" onsubmit="submitSimpleModalForm(event, 'contributeModal', 'بارك الله فيك! تم تسجيل طلب انضمامك لفريق المتطوعين')" class="hidden space-y-4">
           <p class="text-sm theme-muted leading-relaxed">
-            ساهم معنا في خدمة الحلقات العلمية أو توصيل الكتب المستعارة.
+            ساهم معنا في خدمة الحلقات العلمية والمكتبة الوقفية.
           </p>
           <div>
             <label class="block text-sm font-bold theme-text mb-1.5">مجال التطوع</label>
             <select class="theme-input w-full px-4 py-3 rounded-xl text-sm sm:text-base">
-              <option>توصيل الكتب المستعارة للمستفيدين</option>
+              <option>ترتيب المكتبة الوقفية وتسليم الكتب</option>
               <option>تنظيم واستقبال الحلقات في المسجد</option>
             </select>
           </div>
@@ -1078,38 +1066,41 @@
           </div>
         </div>
 
-        <!-- الخطوة 2: اختيار طريقة الاستلام أو التوصيل -->
+        <!-- الخطوة 2: اختيار طريقة الاستلام -->
         <div class="space-y-3">
           <label class="block text-sm sm:text-base font-bold theme-text">2. اختر طريقة الاستلام:</label>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-            <label id="pickupCard1" class="flex items-start gap-3 p-4 rounded-2xl border-2 cursor-pointer transition theme-card-alt" style="border-color: #5A7D5A;">
-              <input type="radio" name="pickupOption" value="استلام مباشر من المسجد / الحلقة" checked onchange="handlePickupOptionChange()" class="mt-1.5 accent-[#5A7D5A]">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <label class="pickup-card flex items-start gap-3 p-3.5 rounded-2xl border-2 cursor-pointer transition theme-card-alt" style="border-color: #5A7D5A;">
+              <input type="radio" name="pickupOption" value="استلام شخصي" checked onchange="handlePickupOptionChange()" class="mt-1.5 accent-[#5A7D5A]">
               <div>
-                <div class="text-sm sm:text-base font-bold theme-text">استلام مباشر من المسجد / الحلقة</div>
-                <div class="text-xs sm:text-sm theme-muted mt-0.5 leading-relaxed">تسليم مباشر مجاني في حلقة الثلاثاء أو الجمعة</div>
+                <div class="text-sm sm:text-base font-bold theme-text">استلام شخصي</div>
+                <div class="text-xs sm:text-sm theme-muted mt-0.5 leading-relaxed">نتواصل معك لتحديد وقت ومكان التسليم</div>
               </div>
             </label>
 
-            <label id="pickupCard2" class="flex items-start gap-3 p-4 rounded-2xl border-2 cursor-pointer transition theme-card-alt theme-border">
-              <input type="radio" name="pickupOption" value="توصيل عبر متطوعي المبادرة" onchange="handlePickupOptionChange()" class="mt-1.5 accent-[#5A7D5A]">
+            <label class="pickup-card flex items-start gap-3 p-3.5 rounded-2xl border-2 cursor-pointer transition theme-card-alt theme-border">
+              <input type="radio" name="pickupOption" value="استلام من الحلقة" onchange="handlePickupOptionChange()" class="mt-1.5 accent-[#5A7D5A]">
               <div>
-                <div class="text-sm sm:text-base font-bold theme-text">توصيل عبر متطوعي المبادرة</div>
-                <div class="text-xs sm:text-sm theme-muted mt-0.5 leading-relaxed">خدمة مجانية لإيصال الكتاب لمن لا يملك مواصلات</div>
+                <div class="text-sm sm:text-base font-bold theme-text">استلام من الحلقة</div>
+                <div class="text-xs sm:text-sm theme-muted mt-0.5 leading-relaxed">في حلقة الثلاثاء أو الجمعة</div>
               </div>
             </label>
-          </div>
 
-          <div id="deliveryAddressWrapper" class="hidden">
-            <input type="text" id="deliveryAddressInput" oninput="refreshWhatsAppPreview()"
-                   placeholder="اكتب اسم الحي أو العنوان المختصر لتنسيق التوصيل..."
-                   class="theme-input w-full px-4 py-3 rounded-xl text-sm sm:text-base">
+            <label class="pickup-card flex items-start gap-3 p-3.5 rounded-2xl border-2 cursor-pointer transition theme-card-alt theme-border">
+              <input type="radio" name="pickupOption" value="استلام من مسجد الجامعة" onchange="handlePickupOptionChange()" class="mt-1.5 accent-[#5A7D5A]">
+              <div>
+                <div class="text-sm sm:text-base font-bold theme-text">استلام من مسجد الجامعة</div>
+                <div class="text-xs sm:text-sm theme-muted mt-0.5 leading-relaxed">تستلم الكتاب من مسجد الجامعة</div>
+              </div>
+            </label>
           </div>
         </div>
 
-        <!-- الخطوة 3: التأمين الرمزي المسترد عبر رمز QR -->
+        <!-- الخطوة 3: دفع التأمين عبر رمز QR -->
         <div class="p-4 sm:p-5 rounded-2xl theme-card-alt">
           <div class="flex flex-col sm:flex-row items-center gap-4">
+            <!-- ضع هنا صورة رمز QR الدفع الحقيقي بدل هذا الرمز التوضيحي -->
             <div class="bg-white p-2.5 rounded-2xl border border-gray-200 flex-shrink-0 text-center">
               <svg class="w-24 h-24 text-gray-900" viewBox="0 0 100 100" fill="currentColor">
                 <path d="M10 10h25v25H10V10zm4 4v17h17V14H14zm4 4h9v9h-9v-9z"/>
@@ -1127,23 +1118,21 @@
                 <circle cx="50" cy="50" r="8" fill="#5A7D5A"/>
                 <circle cx="50" cy="50" r="3.5" fill="#FFFFFF"/>
               </svg>
-              <span class="block text-xs font-bold text-gray-700 mt-1">رمز QR للتأمين</span>
+              <span class="block text-xs font-bold text-gray-700 mt-1">رمز QR للدفع</span>
             </div>
 
             <div class="flex-grow text-center sm:text-right space-y-2">
               <span class="inline-block text-xs sm:text-sm font-bold px-3 py-0.5 rounded-full badge-gold">
-                3. التأمين الرمزي المسترد (QR)
+                3. دفع التأمين (QR)
               </span>
               <h5 class="text-sm sm:text-base font-bold theme-text">تأمين رمزي (20 ر.س) يُسترد كاملاً عند إرجاع الكتاب</h5>
               <p class="text-sm theme-muted leading-relaxed">
-                يُودع التأمين عبر الرمز المرفق للمحافظة على أوقاف المكتبة، ويُرد إليك فور إرجاع الكتاب أو يُحتسب مساهمة وقفية حسب رغبتك.
+                امسح الرمز وادفع التأمين، ثم أرسل الطلب عبر واتساب — يكفي أن تذكر في الرسالة أنك دفعت.
               </p>
-              <div class="pt-1 flex flex-wrap items-center justify-center sm:justify-start gap-2">
-                <span class="text-xs sm:text-sm font-mono px-3 py-1 rounded-lg theme-bg theme-muted border theme-border" dir="ltr">SA44 8000 0000 6080 1016 7519</span>
-                <button type="button" onclick="copyAccountNumber()" class="inline-flex items-center gap-1.5 text-sm theme-bg theme-text border theme-border px-3.5 py-1.5 rounded-lg font-bold hover:opacity-85 transition cursor-pointer">
-                  <span>نسخ الرقم المرجعي / الآيبان</span>
-                </button>
-              </div>
+              <label class="inline-flex items-center gap-2 pt-1 text-sm sm:text-base font-bold theme-text cursor-pointer select-none">
+                <input type="checkbox" id="depositPaidCheck" onchange="refreshWhatsAppPreview()" class="w-4 h-4 accent-[#5A7D5A]">
+                <span>دفعتُ التأمين عبر الرمز</span>
+              </label>
             </div>
           </div>
         </div>
@@ -1360,28 +1349,27 @@
       const strip = document.getElementById("homeUpcomingEventsStrip");
       if (!strip) return;
 
-      strip.innerHTML = upcomingEvents.map(evt => {
-        const isReg = Boolean(registeredEvents[evt.id]);
-        return `
-          <div class="soft-card rounded-2xl p-4 flex flex-col gap-3">
-            <div class="flex items-center justify-between gap-2">
-              <span class="text-xs font-bold px-2.5 py-0.5 rounded-full badge-gold">${evt.category}</span>
-              ${isReg ? `<span class="text-xs sm:text-sm font-bold text-[#5A7D5A]">✓ مسجّل</span>` : ""}
-            </div>
-            <div class="space-y-1 flex-grow">
-              <h3 class="font-amiri text-lg sm:text-xl font-bold theme-text leading-snug">${evt.title}</h3>
-              <p class="text-sm theme-muted leading-relaxed">${evt.dateTime}</p>
-            </div>
-            <div class="flex items-center gap-5 text-sm font-bold">
-              <button type="button" onclick="toggleEventReminder('${evt.id}')"
-                      class="${isReg ? "theme-muted" : "text-[#5A7D5A]"} hover:underline cursor-pointer">
-                ${isReg ? "إلغاء التذكير" : "تفعيل التذكير / تسجيل ←"}
-              </button>
-              <button type="button" onclick="openEventsModal()" class="theme-muted hover:underline cursor-pointer">التفاصيل</button>
-            </div>
-          </div>
-        `;
-      }).join("");
+      // سطر واحد مختصر: أقرب فعالية + رابط لكل الفعاليات (التفاصيل والتسجيل داخل النافذة)
+      const nextEvt = upcomingEvents[0];
+      if (!nextEvt) {
+        strip.innerHTML = "";
+        return;
+      }
+      const isReg = Boolean(registeredEvents[nextEvt.id]);
+      strip.innerHTML = `
+        <div class="soft-card rounded-2xl px-4 py-3 flex flex-wrap sm:flex-nowrap items-center gap-x-3 gap-y-1 text-sm">
+          <span class="w-2 h-2 rounded-full bg-[#C5A059] animate-pulse flex-shrink-0"></span>
+          <span class="font-bold theme-muted flex-shrink-0">الفعالية القادمة:</span>
+          <button type="button" onclick="openEventsModal()"
+                  class="font-bold theme-text hover:underline text-right min-w-0 truncate cursor-pointer">
+            ${nextEvt.title} — ${nextEvt.dateTime}${isReg ? " ✓" : ""}
+          </button>
+          <button type="button" onclick="openEventsModal()"
+                  class="sm:mr-auto font-bold text-[#5A7D5A] hover:underline whitespace-nowrap cursor-pointer">
+            كل الفعاليات (${upcomingEvents.length}) ←
+          </button>
+        </div>
+      `;
     }
 
     function renderEventsModalList() {
@@ -2042,20 +2030,10 @@
     }
 
     function handlePickupOptionChange() {
-      const selectedVal = document.querySelector('input[name="pickupOption"]:checked').value;
-      const card1 = document.getElementById("pickupCard1");
-      const card2 = document.getElementById("pickupCard2");
-      const addrWrapper = document.getElementById("deliveryAddressWrapper");
-
-      if (selectedVal.includes("توصيل")) {
-        card2.style.borderColor = "#5A7D5A";
-        card1.style.borderColor = "";
-        addrWrapper.classList.remove("hidden");
-      } else {
-        card1.style.borderColor = "#5A7D5A";
-        card2.style.borderColor = "";
-        addrWrapper.classList.add("hidden");
-      }
+      document.querySelectorAll("#borrowModal .pickup-card").forEach(card => {
+        const radio = card.querySelector('input[name="pickupOption"]');
+        card.style.borderColor = radio && radio.checked ? "#5A7D5A" : "";
+      });
       refreshWhatsAppPreview();
     }
 
@@ -2064,7 +2042,7 @@
       const borrowerName = document.getElementById("borrowerNameInput").value.trim();
       const borrowerPhone = document.getElementById("borrowerPhoneInput").value.trim();
       const pickupMethod = document.querySelector('input[name="pickupOption"]:checked').value;
-      const addressVal = document.getElementById("deliveryAddressInput").value.trim();
+      const depositPaid = document.getElementById("depositPaidCheck")?.checked || false;
       const orderType = activeBookForBorrow.status === "available" ? "طلب استعارة كتاب" : "طلب حجز مسبق لكتاب";
 
       let msg = `السلام عليكم ورحمة الله وبركاته 🌿\n`;
@@ -2077,11 +2055,10 @@
       if (borrowerPhone) {
         msg += `• *رقم التواصل:* ${borrowerPhone}\n`;
       }
-      msg += `• *طريقة الاستلام:* ${pickupMethod}`;
-      if (pickupMethod.includes("توصيل") && addressVal) {
-        msg += ` (الحي: ${addressVal})`;
-      }
-      msg += `\n• *التأمين الرمزي:* تم الاطلاع على رمز QR وجاهز للتأكيد.\n\n`;
+      msg += `• *طريقة الاستلام:* ${pickupMethod}\n`;
+      msg += depositPaid
+        ? `• *التأمين:* تم الدفع عبر رمز QR ✅\n\n`
+        : `• *التأمين:* لم يتم الدفع بعد\n\n`;
       msg += `جزاكم الله خيراً ونفع بكم.`;
       return msg;
     }
@@ -2093,21 +2070,24 @@
     // رقم واتساب مسؤول المكتبة + بريد الإشعارات
     const LIBRARY_WHATSAPP = "963982706893";
     const LIBRARY_NOTIFY_EMAIL = "knanfady319@gmail.com";
+    const IS_STAGING = location.hostname.includes("staging");
 
     function notifyLibraryByEmail() {
       if (!activeBookForBorrow) return;
       const pickup = document.querySelector('input[name="pickupOption"]:checked');
+      const isAvailable = activeBookForBorrow.status === "available";
       const payload = {
-        _subject: (activeBookForBorrow.status === "available" ? "طلب استعارة: " : "حجز مسبق: ") + activeBookForBorrow.title,
+        _subject: (IS_STAGING ? "[تجريبي] " : "") + (isAvailable ? "طلب استعارة: " : "حجز مسبق: ") + activeBookForBorrow.title,
         _template: "table",
         _captcha: "false",
         "الكتاب": activeBookForBorrow.title,
-        "نوع الطلب": activeBookForBorrow.status === "available" ? "استعارة" : "حجز مسبق",
+        "نوع الطلب": isAvailable ? "استعارة" : "حجز مسبق",
         "الاسم": document.getElementById("borrowerNameInput").value.trim() || "-",
         "رقم الجوال": document.getElementById("borrowerPhoneInput").value.trim() || "-",
         "طريقة الاستلام": pickup ? pickup.value : "-",
-        "الحي / العنوان": document.getElementById("deliveryAddressInput").value.trim() || "-",
-        "الوقت": new Date().toLocaleString("en-GB", { timeZone: "Asia/Kuala_Lumpur" })
+        "التأمين": document.getElementById("depositPaidCheck")?.checked ? "تم الدفع" : "لم يتم الدفع بعد",
+        "الوقت": new Date().toLocaleString("en-GB", { timeZone: "Asia/Kuala_Lumpur" }),
+        "الموقع": location.hostname
       };
       try {
         fetch(`https://formsubmit.co/ajax/${LIBRARY_NOTIFY_EMAIL}`, {
@@ -2128,15 +2108,11 @@
       window.open(`https://wa.me/${LIBRARY_WHATSAPP}?text=${encoded}`, "_blank");
     }
 
-    function copyAccountNumber() {
-      copyToClipboard("SA4480000000608010167519", "تم نسخ الرقم المرجعي / الآيبان الوقفي بنجاح");
-    }
-
     function copyWhatsAppMessageText() {
       copyToClipboard(buildWhatsAppRequestMessage(), "تم نسخ نص رسالة الواتساب بنجاح");
     }
 
-    // ---------------- 13. النوافذ الفرعية (التبرع والتطوع / التوصيل / الإدارة) ----------------
+    // ---------------- 13. النوافذ الفرعية (التبرع والتطوع / الإدارة) ----------------
     function openContributeModal(tab) {
       switchContributeTab(tab);
       openModal("contributeModal");
@@ -2292,9 +2268,25 @@
       });
     }
 
+    function toggleGroupsPanel(forceOpen) {
+      const panel = document.getElementById("groupsSection");
+      const btn = document.getElementById("groupsToggleBtn");
+      const chevron = document.getElementById("groupsToggleChevron");
+      if (!panel) return;
+
+      const shouldOpen = forceOpen === true ? true : panel.classList.contains("hidden");
+      panel.classList.toggle("hidden", !shouldOpen);
+      if (btn) btn.setAttribute("aria-expanded", String(shouldOpen));
+      if (chevron) chevron.style.transform = shouldOpen ? "rotate(180deg)" : "";
+      if (shouldOpen && forceOpen !== true) {
+        setTimeout(() => panel.scrollIntoView({ behavior: "smooth", block: "nearest" }), 60);
+      }
+    }
+
     function goToGroups() {
       closeSidebar();
       switchMainTab("home", true);
+      toggleGroupsPanel(true);
       const target = document.getElementById("groupsSection");
       if (target) {
         setTimeout(() => target.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
