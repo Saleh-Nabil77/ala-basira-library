@@ -650,7 +650,7 @@
           <svg class="w-5 h-5 text-[#1f4a2c]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/>
           </svg>
-          <span>التبرع والتطوع</span>
+          <span>التبرع بكتاب</span>
         </button>
 
         <button type="button" onclick="openModalFromSidebar('feedbackModal')"
@@ -821,9 +821,9 @@
             </svg>
           </div>
           <div class="space-y-1">
-            <h3 class="text-base sm:text-lg font-bold theme-text">التبرع بالكتب والتطوع</h3>
-            <p class="text-sm theme-muted leading-relaxed">أوقف كتبك النافعة لتعم الفائدة، أو انضم إلى فريق المتطوعين في تنظيم الحلقات.</p>
-            <button type="button" onclick="openContributeModal('donate')" class="text-sm font-bold text-[#1f4a2c] hover:underline cursor-pointer">ساهم بالتبرع أو التطوع ←</button>
+            <h3 class="text-base sm:text-lg font-bold theme-text">التبرع بالكتب</h3>
+            <p class="text-sm theme-muted leading-relaxed">أوقف كتبك النافعة في المكتبة لتعم الفائدة وتكون صدقة جارية.</p>
+            <button type="button" onclick="openContributeModal('donate')" class="text-sm font-bold text-[#1f4a2c] hover:underline cursor-pointer">تبرّع بكتاب ←</button>
           </div>
         </div>
 
@@ -1095,15 +1095,11 @@
   <div id="contributeModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/65 backdrop-blur-xs" role="dialog" aria-modal="true">
     <div class="theme-card w-full max-w-md rounded-3xl overflow-hidden animate-view">
       <div class="theme-card-alt px-5 py-4 border-b theme-border flex items-center justify-between">
-        <h3 class="font-bold text-lg sm:text-xl theme-text">التبرع بالكتب والتطوع</h3>
+        <h3 class="font-bold text-lg sm:text-xl theme-text">التبرع بكتاب</h3>
         <button type="button" onclick="closeModal('contributeModal')" class="w-9 h-9 rounded-full theme-bg theme-text border theme-border flex items-center justify-center text-sm font-bold cursor-pointer">✕</button>
       </div>
 
       <div class="p-5 sm:p-6 space-y-4">
-        <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl theme-card-alt">
-          <button type="button" onclick="switchContributeTab('donate')" id="contribBtn-donate" class="py-2.5 rounded-lg text-sm font-bold transition btn-brand cursor-pointer">التبرع بكتاب</button>
-          <button type="button" onclick="switchContributeTab('volunteer')" id="contribBtn-volunteer" class="py-2.5 rounded-lg text-sm font-bold transition theme-muted cursor-pointer">التطوع في المبادرة</button>
-        </div>
 
         <!-- نموذج التبرع بكتاب -->
         <form id="donateBookForm" onsubmit="submitSimpleModalForm(event, 'contributeModal', 'جزاك الله خيراً! تم تسجيل طلب التبرع بالكتاب وسيتم التواصل معك لاستلامه')" class="space-y-4">
@@ -1127,29 +1123,6 @@
             <input type="tel" required placeholder="05xxxxxxxx" dir="ltr" class="theme-input w-full px-4 py-3 rounded-xl text-sm sm:text-base text-right">
           </div>
           <button type="submit" class="w-full py-3.5 rounded-xl btn-brand text-sm sm:text-base font-bold cursor-pointer">إرسال طلب التبرع</button>
-        </form>
-
-        <!-- نموذج التطوع -->
-        <form id="volunteerForm" onsubmit="submitSimpleModalForm(event, 'contributeModal', 'بارك الله فيك! تم تسجيل طلب انضمامك لفريق المتطوعين')" class="hidden space-y-4">
-          <p class="text-sm theme-muted leading-relaxed">
-            ساهم معنا في خدمة الحلقات العلمية والمكتبة الوقفية.
-          </p>
-          <div>
-            <label class="block text-sm font-bold theme-text mb-1.5">مجال التطوع</label>
-            <select class="theme-input w-full px-4 py-3 rounded-xl text-sm sm:text-base">
-              <option>ترتيب المكتبة الوقفية وتسليم الكتب</option>
-              <option>تنظيم واستقبال الحلقات في المسجد</option>
-            </select>
-          </div>
-          <div>
-            <label class="block text-sm font-bold theme-text mb-1.5">الحي السكني</label>
-            <input type="text" required placeholder="اسم الحي..." class="theme-input w-full px-4 py-3 rounded-xl text-sm sm:text-base">
-          </div>
-          <div>
-            <label class="block text-sm font-bold theme-text mb-1.5">رقم الجوال (واتساب)</label>
-            <input type="tel" required placeholder="05xxxxxxxx" dir="ltr" class="theme-input w-full px-4 py-3 rounded-xl text-sm sm:text-base text-right">
-          </div>
-          <button type="submit" class="w-full py-3.5 rounded-xl btn-brand text-sm sm:text-base font-bold cursor-pointer">تسجيل كمتطوع</button>
         </form>
       </div>
     </div>
@@ -1545,15 +1518,6 @@
             <p class="text-sm sm:text-base theme-text leading-7">
               ${evt.description}
             </p>
-
-            <div class="pt-1 flex flex-wrap items-center justify-between gap-2">
-              <button type="button" onclick="toggleEventReminder('${evt.id}')"
-                      class="px-4 py-2.5 rounded-xl text-sm font-bold transition active:scale-95 cursor-pointer ${
-                        isReg ? "theme-bg theme-text border theme-border" : "btn-brand"
-                      }">
-                ${isReg ? "✓ تم تسجيل الحضور وتفعيل التذكير (إلغاء)" : "تفعيل التذكير / تسجيل حضور"}
-              </button>
-            </div>
           </article>
         `;
       }).join("");
@@ -2297,22 +2261,8 @@
     }
 
     function switchContributeTab(tab) {
-      const donateBtn = document.getElementById("contribBtn-donate");
-      const volBtn = document.getElementById("contribBtn-volunteer");
       const donateForm = document.getElementById("donateBookForm");
-      const volForm = document.getElementById("volunteerForm");
-
-      if (tab === "donate") {
-        donateBtn.className = "py-2.5 rounded-lg text-sm font-bold transition btn-brand cursor-pointer";
-        volBtn.className = "py-2.5 rounded-lg text-sm font-bold transition theme-muted cursor-pointer";
-        donateForm.classList.remove("hidden");
-        volForm.classList.add("hidden");
-      } else {
-        volBtn.className = "py-2.5 rounded-lg text-sm font-bold transition btn-brand cursor-pointer";
-        donateBtn.className = "py-2.5 rounded-lg text-sm font-bold transition theme-muted cursor-pointer";
-        volForm.classList.remove("hidden");
-        donateForm.classList.add("hidden");
-      }
+      if (donateForm) donateForm.classList.remove("hidden");
     }
 
     function collectFormData(form) {
