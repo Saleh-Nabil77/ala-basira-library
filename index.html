@@ -2341,11 +2341,11 @@
       const formId = e.target.id || "";
       const kind = formId === "donateBookForm" ? "donate_book" : formId === "volunteerForm" ? "volunteer" : "feedback";
       const formData = collectFormData(e.target);
+      if (currentUser) formData["المرسل"] = `${userDisplayName(currentUser)} — ${currentUser.email}`;
       dbInsert("submissions", { kind, data: formData, site: location.hostname });
       if (kind === "feedback") {
         const lines = ["السلام عليكم، ملاحظة لإدارة «على بصيرة»:", ""];
         Object.entries(formData).forEach(([k, v]) => lines.push(`${k}: ${v}`));
-        if (currentUser) lines.push("", `المرسل: ${userDisplayName(currentUser)} (${currentUser.email})`);
         window.open(`https://wa.me/${LIBRARY_WHATSAPP}?text=${encodeURIComponent(lines.join("\n"))}`, "_blank");
       }
       closeModal(modalId);
