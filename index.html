@@ -450,6 +450,15 @@
     .book-card .book-cover-shadow { transition: transform 0.2s ease; }
     .book-card:hover .book-cover-shadow { transform: translateY(-3px); }
 
+    /* أزرار الأقسام أعلى الصفحة */
+    .top-tabs { display:flex; gap:6px; margin-top:10px; overflow-x:auto; scrollbar-width:none; -webkit-overflow-scrolling:touch; }
+    .top-tabs::-webkit-scrollbar { display:none; }
+    .top-tab { flex:0 0 auto; padding:8px 16px; border-radius:999px; font-weight:700; font-size:0.95rem; white-space:nowrap; cursor:pointer;
+               background:var(--bg-card-alt); color:var(--text-main); border:1px solid transparent; transition:all .15s; }
+    .top-tab:hover { border-color:#1f4a2c; }
+    .top-tab.active { background:#1f4a2c; color:#fff; }
+    @media (min-width:640px) { .top-tabs { justify-content:center; } .top-tab { padding:9px 22px; font-size:1rem; } }
+
     /* رموز QR لمجموعات الواتساب */
     .qr-tile {
       display: block;
@@ -560,6 +569,13 @@
         </div>
 
       </div>
+      <!-- أقسام الموقع ظاهرة أعلى الصفحة -->
+      <nav class="top-tabs" aria-label="أقسام المنصة">
+        <button type="button" id="nav-top-home" class="top-tab active" onclick="switchMainTab('home')">الصفحة الرئيسية</button>
+        <button type="button" id="nav-top-circles" class="top-tab" onclick="switchMainTab('circles')">الحلقات</button>
+        <button type="button" id="nav-top-library" class="top-tab" onclick="switchMainTab('library')">استعارة الكتب</button>
+        <button type="button" class="top-tab" onclick="openEventsModal()">الفعاليات القادمة</button>
+      </nav>
     </div>
   </header>
 
@@ -1856,6 +1872,7 @@
       };
 
       const targetTab = views[tabName] ? tabName : "home";
+      ["home", "circles", "library"].forEach(k => { const t = document.getElementById("nav-top-" + k); if (t) t.classList.toggle("active", k === targetTab); });
       document.body.classList.add("lib-view");
       document.body.classList.toggle("circ-view", targetTab === "circles" || targetTab === "home");
 
