@@ -1054,7 +1054,7 @@
       <div class="theme-card-alt px-5 py-4 border-b theme-border flex items-center justify-between">
         <div>
           <span class="text-xs sm:text-sm font-bold px-3 py-0.5 rounded-full badge-gold">جدول الفعاليات</span>
-          <h3 class="font-bold text-lg sm:text-xl theme-text mt-1">الفعاليات القادمة في منصة على بصيرة</h3>
+          <h3 class="font-bold text-lg sm:text-xl theme-text mt-1">الفعاليات القادمة في على بصيرة</h3>
         </div>
         <button type="button" onclick="closeModal('eventsModal')" class="w-9 h-9 rounded-full theme-bg theme-text border theme-border flex items-center justify-center text-sm font-bold cursor-pointer">✕</button>
       </div>
@@ -1458,28 +1458,20 @@
     // ---------------- 3. الفعاليات القادمة ونظام التذكير التفاعلي ----------------
     const upcomingEvents = [
       {
-        id: "evt-kahf",
-        title: "أمسية «وقفات تربوية مع سورة الكهف»",
-        category: "أمسية قرآنية",
-        dateTime: "السبت القادم • بعد صلاة المغرب مباشرة",
-        location: "جامع على بصيرة — القاعة الرئيسية",
-        description: "لقاء تدبري مفتوح يتناول أبرز الهدايات التربوية وقصص الثبات في سورة الكهف وسبل تنزيلها على واقع الشباب."
+        id: "evt-qulub-campaign",
+        title: "بداية حملة «أم على قلوب أقفالها؟»",
+        category: "حملة دعوية",
+        dateTime: "الإثنين 14 ديسمبر",
+        location: "",
+        description: "انطلاق حملة «أم على قلوب أقفالها؟» للتدبر وفتح القلوب على معاني القرآن الكريم."
       },
       {
-        id: "evt-reading",
-        title: "ورشة «كيف تبني عادة القراءة المنهجية؟»",
-        category: "ورشة مهارية",
-        dateTime: "الأربعاء بعد القادم • الساعة 8:00 مساءً",
-        location: "مكتبة على بصيرة الوقفية",
-        description: "ورشة عملية تفاعلية لاختيار الكتب المناسبة، وطرق التلخيص وتدوين الفوائد، وبناء خطة قراءة شهرية واقعية."
-      },
-      {
-        id: "evt-books-day",
-        title: "ملتقى تبادل وإهداء الكتب الوقفي",
-        category: "فعالية مجتمعية",
-        dateTime: "الجمعة الأخيرة من الشهر • بعد صلاة العصر",
-        location: "ساحة المسجد والمكتبة",
-        description: "مبادرة مجتمعية لتبادل الكتب النافعة والتعريف بأحدث إصدارات مكتبة على بصيرة مع ركن مخصص للناشئة."
+        id: "evt-seerah-workshop",
+        title: "ورشة السيرة النبوية",
+        category: "ورشة",
+        dateTime: "الأربعاء 16 ديسمبر • الساعة 6:00 مساءً",
+        location: "",
+        description: "ورشة حول السيرة النبوية ودروسها في حياتنا."
       }
     ];
 
@@ -1561,10 +1553,10 @@
 
             <div>
               <h4 class="font-amiri text-2xl font-bold theme-text leading-snug">${evt.title}</h4>
-              <p class="text-sm theme-muted mt-1 flex items-center gap-1.5">
+              ${evt.location ? `<p class="text-sm theme-muted mt-1 flex items-center gap-1.5">
                 <span>📍</span>
                 <span>${evt.location}</span>
-              </p>
+              </p>` : ""}
             </div>
 
             <p class="text-sm sm:text-base theme-text leading-7">
