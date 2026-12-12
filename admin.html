@@ -52,6 +52,14 @@
   .denied { text-align:center; padding:40px 20px; }
   .wa { color:#128C7E; font-weight:700; text-decoration:none; }
   .saved { color:var(--green); font-size:13px; }
+  .linkbtn { background:none; border:none; padding:0; color:var(--green); font-weight:700; text-decoration:underline; cursor:pointer; font-size:inherit; }
+  .left { font-weight:700; white-space:nowrap; } .left.ok { color:var(--green); } .left.soon { color:#a86b00; } .left.late { color:var(--red); }
+  .banner { background:#fbf3e0; border:1px solid #ecd9a8; border-radius:12px; padding:10px 14px; margin-bottom:12px; font-size:15px; }
+  .banner.ok { background:#e6f2ea; border-color:#bfdcc8; }
+  .overlay { position:fixed; inset:0; background:rgba(0,0,0,.55); display:flex; align-items:center; justify-content:center; padding:16px; z-index:50; }
+  .modal { background:#fff; border-radius:18px; width:100%; max-width:620px; max-height:88vh; overflow:auto; padding:20px; }
+  .modal h3 { margin:0 0 4px; color:var(--green); font-size:24px; }
+  .loanbox { border:1px solid var(--line); border-radius:12px; padding:10px 12px; margin-top:8px; }
 </style>
 </head>
 <body>
@@ -96,15 +104,27 @@
     </div>
 
     <div class="tabs">
-      <button data-tab="requests" class="active" onclick="showTab('requests')">طلبات الاستعارة<span class="count" id="cRequests">0</span></button>
-      <button data-tab="messages" onclick="showTab('messages')">الرسائل والتبرعات<span class="count" id="cMessages">0</span></button>
+      <button data-tab="loans" class="active" onclick="showTab('loans')">الكتب مع المستعيرين<span class="count" id="cLoans">0</span></button>
+      <button data-tab="requests" onclick="showTab('requests')">طلبات الاستعارة<span class="count" id="cRequests">0</span></button>
+      <button data-tab="messages" onclick="showTab('messages')">ملاحظات للإدارة والتبرعات<span class="count" id="cMessages">0</span></button>
       <button data-tab="books" onclick="showTab('books')">الكتب</button>
       <button data-tab="members" onclick="showTab('members')">الأعضاء</button>
       <button onclick="loadAll()" style="margin-inline-start:auto">↻ تحديث</button>
     </div>
 
+    <!-- الكتب مع المستعيرين -->
+    <div id="tab-loans">
+      <div id="reminderBanner" class="banner hidden"></div>
+      <div class="toolbar"><input id="loanSearch" placeholder="بحث بالاسم أو الكتاب" oninput="renderLoans()"></div>
+      <div class="tablewrap"><table>
+        <thead><tr><th>المستعير</th><th>الكتاب</th><th>استلمه</th><th>موعد الإرجاع</th><th>المتبقي</th><th>تذكير</th><th></th></tr></thead>
+        <tbody id="loanBody"></tbody>
+      </table></div>
+      <p class="small">عند تغيير حالة الطلب إلى «مع المستعير» يُحسب موعد الإرجاع تلقائياً حسب مدة إعارة الكتاب، ويمكنك تعديله من هنا.</p>
+    </div>
+
     <!-- الطلبات -->
-    <div id="tab-requests">
+    <div id="tab-requests" class="hidden">
       <div class="toolbar">
         <select id="reqFilter" onchange="renderRequests()">
           <option value="open">المفتوحة (جديد / مؤكد / مع المستعير)</option>
@@ -129,7 +149,7 @@
         <select id="msgFilter" onchange="renderMessages()">
           <option value="open">غير المنجزة</option>
           <option value="all">الكل</option>
-          <option value="feedback">ملاحظات</option>
+          <option value="feedback">ملاحظات للإدارة</option>
           <option value="donate_book">تبرع بكتاب</option>
         </select>
       </div>
@@ -165,6 +185,7 @@
     </div>
   </section>
 </main>
+<div id="memberOverlay" class="overlay hidden" onclick="if(event.target===this) closeMember()"><div class="modal" id="memberModal"></div></div>
 
 <script>
   const SUPABASE_URL = "https://jzztulsibsgkncmksdoh.supabase.co";
@@ -205,7 +226,7 @@
 
   function showTab(t) {
     document.querySelectorAll(".tabs button[data-tab]").forEach(b => b.classList.toggle("active", b.dataset.tab === t));
-    ["requests", "messages", "books", "members"].forEach(x => $("tab-" + x).classList.toggle("hidden", x !== t));
+    ["loans", "requests", "messages", "books", "members"].forEach(x => $("tab-" + x).classList.toggle("hidden", x !== t));
   }
 
   async function loadAll() {
@@ -223,10 +244,86 @@
     $("stOut").textContent = data.requests.filter(x => x.status === "handed_over").length;
     $("stMsgs").textContent = newMsg; $("cMessages").textContent = newMsg;
     $("stMembers").textContent = data.members.length;
+    $("cLoans").textContent = data.requests.filter(x => x.status === "handed_over").length;
+    try {
+      const { data: ready } = await sb.rpc("reminders_ready");
+      const bn = $("reminderBanner"); bn.classList.remove("hidden");
+      bn.className = "banner" + (ready ? " ok" : "");
+      bn.textContent = ready ? "✅ تذكير البريد مفعّل: يُرسل للمستعير تلقائياً قبل موعد الإرجاع بـ 24 ساعة."
+                             : "⚠️ تذكير البريد التلقائي غير مفعّل بعد (يحتاج ربط خدمة البريد Brevo). حتى ذلك الحين استخدم زر «تذكير واتساب».";
+    } catch (e) {}
+    renderLoans();
     renderRequests(); renderMessages(); renderBooks(); renderMembers();
   }
 
   function memberOf(uid) { return data.members.find(m => m.id === uid); }
+
+  function timeLeft(due) {
+    if (!due) return { text: "—", cls: "" };
+    const ms = new Date(due) - new Date();
+    const days = Math.floor(Math.abs(ms) / 86400000), hours = Math.floor((Math.abs(ms) % 86400000) / 3600000);
+    const part = days > 0 ? (days === 1 ? "يوم" : days === 2 ? "يومان" : days <= 10 ? days + " أيام" : days + " يوماً") + (hours ? " و" + hours + " ساعة" : "") : hours + " ساعة";
+    if (ms < 0) return { text: "متأخر " + part, cls: "late" };
+    return { text: "باقي " + part, cls: ms < 2 * 86400000 ? "soon" : "ok" };
+  }
+  const fmtDay = d => d ? new Date(d).toLocaleDateString("ar-EG", { timeZone: "Asia/Kuala_Lumpur", weekday: "short", day: "numeric", month: "short" }) : "—";
+  const toDateInput = d => { if (!d) return ""; const x = new Date(new Date(d).toLocaleString("en-US", { timeZone: "Asia/Kuala_Lumpur" })); return x.getFullYear() + "-" + String(x.getMonth() + 1).padStart(2, "0") + "-" + String(x.getDate()).padStart(2, "0"); };
+  function borrowerName(r) { const m = memberOf(r.user_id); return (m && m.full_name) || r.name || (m && m.email) || "عضو"; }
+  function borrowerPhone(r) { const m = memberOf(r.user_id); return r.phone || (m && m.phone) || ""; }
+  function nameLink(r) { return r.user_id ? `<button class="linkbtn" onclick="openMember('${r.user_id}')">${esc(borrowerName(r))}</button>` : `<b>${esc(borrowerName(r))}</b>`; }
+
+  function waReminderLink(r) {
+    const n = String(borrowerPhone(r)).replace(/[^\d]/g, "");
+    if (!n) return "";
+    const msg = `السلام عليكم ${borrowerName(r)}، نذكّرك بموعد إرجاع كتاب «${r.book_title}» يوم ${fmtDay(r.due_at)}. جزاك الله خيراً — مكتبة على بصيرة`;
+    return `<a class="wa" target="_blank" href="https://wa.me/${n}?text=${encodeURIComponent(msg)}">تذكير واتساب</a>`;
+  }
+
+  function renderLoans() {
+    const q = $("loanSearch").value.trim();
+    const rows = data.requests.filter(r => r.status === "handed_over" && (!q || [r.book_title, borrowerName(r)].join(" ").includes(q)))
+      .sort((a, b) => new Date(a.due_at || 8e15) - new Date(b.due_at || 8e15));
+    $("loanBody").innerHTML = rows.length ? rows.map(r => { const t = timeLeft(r.due_at); return `<tr>
+      <td>${nameLink(r)}<div>${waLink(borrowerPhone(r))}</div></td>
+      <td><b>${esc(r.book_title)}</b></td>
+      <td class="small">${fmtDay(r.handed_over_at)}</td>
+      <td><input type="date" value="${toDateInput(r.due_at)}" onchange="setDue('${r.id}', this.value, this)"></td>
+      <td><span class="left ${t.cls}">${t.text}</span></td>
+      <td class="small">${r.reminder_sent_at ? "✉️ أُرسل " + fmtDay(r.reminder_sent_at) : "—"}</td>
+      <td>${waReminderLink(r)}<div style="margin-top:6px"><button onclick="updateRequest('${r.id}', {status:'returned'}, this)">✔ أُرجع</button></div></td>
+    </tr>`; }).join("") : `<tr><td colspan="7" class="empty">لا توجد كتب مع المستعيرين حالياً</td></tr>`;
+  }
+
+  async function setDue(id, val, el) {
+    if (!val) return;
+    const due = new Date(val + "T20:00:00+08:00").toISOString();
+    await updateRequest(id, { due_at: due }, el);
+    loadAll();
+  }
+
+  function openMember(uid) {
+    const m = memberOf(uid) || {};
+    const reqs = data.requests.filter(r => r.user_id === uid);
+    const current = reqs.filter(r => r.status === "handed_over");
+    const past = reqs.filter(r => r.status !== "handed_over");
+    $("memberModal").innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px">
+        <div><h3>${esc(m.full_name || borrowerName(reqs[0] || {}))}</h3>
+          <div>${waLink(m.phone)}</div><div class="small" dir="ltr" style="text-align:right">${esc(m.email || "")}</div>
+          <div class="small">عضو منذ ${fmtDay(m.created_at)}</div></div>
+        <button onclick="closeMember()">✕</button>
+      </div>
+      <h4 style="margin:16px 0 4px">الكتب معه الآن (${current.length})</h4>
+      ${current.length ? current.map(r => { const t = timeLeft(r.due_at); return `<div class="loanbox">
+        <b>${esc(r.book_title)}</b>
+        <div>استلمه: ${fmtDay(r.handed_over_at)} — موعد الإرجاع: <b>${fmtDay(r.due_at)}</b></div>
+        <div class="left ${t.cls}" style="font-size:18px">${t.text}</div>
+        <div style="margin-top:6px">${waReminderLink(r)}</div></div>`; }).join("") : `<div class="small">لا يوجد</div>`}
+      <h4 style="margin:16px 0 4px">طلبات سابقة (${past.length})</h4>
+      ${past.length ? past.map(r => `<div class="small">• ${esc(r.book_title)} — <span class="pill ${r.status}">${STATUS[r.status]}</span> ${fmt(r.created_at)}${r.returned_at ? " — أُرجع " + fmtDay(r.returned_at) : ""}</div>`).join("") : `<div class="small">لا يوجد</div>`}`;
+    $("memberOverlay").classList.remove("hidden");
+  }
+  function closeMember() { $("memberOverlay").classList.add("hidden"); }
 
   function renderRequests() {
     const f = $("reqFilter").value, q = $("reqSearch").value.trim();
@@ -240,7 +337,7 @@
         <td class="small">${fmt(r.created_at)}</td>
         <td><b>${esc(r.book_title)}</b><div class="small">${esc(r.loan_period || "")}</div></td>
         <td>${r.request_type === "reserve" ? "حجز مسبق" : "استعارة"}</td>
-        <td>${esc(r.name || (mem && mem.full_name) || "")}<div>${waLink(r.phone || (mem && mem.phone))}</div><div class="small" dir="ltr" style="text-align:right">${esc(mem ? mem.email : "")}</div></td>
+        <td>${nameLink(r)}<div>${waLink(r.phone || (mem && mem.phone))}</div><div class="small" dir="ltr" style="text-align:right">${esc(mem ? mem.email : "")}</div></td>
         <td class="small">${esc(r.pickup || "")}<br>${esc(r.start_date || "")}</td>
         <td><select onchange="updateRequest('${r.id}', {status:this.value}, this)">${opts}</select></td>
         <td><input value="${esc(r.notes || "")}" placeholder="ملاحظة داخلية" onchange="updateRequest('${r.id}', {notes:this.value.slice(0,500) || null}, this)"></td>
@@ -252,16 +349,7 @@
     if (error) { alertSave(el, false, error.message); return; }
     const r = data.requests.find(x => x.id === id); Object.assign(r, patch);
     alertSave(el, true);
-    if (patch.status) {
-      // تحديث حالة الكتاب تلقائياً عند التسليم أو الإرجاع
-      const book = data.books.find(b => b.id === r.book_id);
-      if (book && (patch.status === "handed_over" || patch.status === "returned")) {
-        const stillOut = data.requests.some(x => x.book_id === book.id && x.status === "handed_over");
-        const newStatus = stillOut ? "borrowed" : "available";
-        if (book.status !== newStatus) await updateBook(book.id, { status: newStatus });
-      }
-      loadAll();
-    }
+    if (patch.status) loadAll();
   }
 
   function alertSave(el, ok, msg) {
@@ -313,7 +401,7 @@
     const q = $("memSearch").value.trim().toLowerCase();
     const rows = data.members.filter(m => !q || [m.full_name, m.email, m.phone].join(" ").toLowerCase().includes(q));
     $("memBody").innerHTML = rows.length ? rows.map(m => `<tr>
-      <td><b>${esc(m.full_name || "")}</b></td><td>${waLink(m.phone)}</td>
+      <td><button class="linkbtn" onclick="openMember('${m.id}')">${esc(m.full_name || m.email || "عضو")}</button></td><td>${waLink(m.phone)}</td>
       <td dir="ltr" style="text-align:right">${esc(m.email || "")}</td><td class="small">${fmt(m.created_at)}</td>
       <td>${data.requests.filter(r => r.user_id === m.id).length}</td></tr>`).join("") : `<tr><td colspan="5" class="empty">لا يوجد أعضاء بعد</td></tr>`;
   }
