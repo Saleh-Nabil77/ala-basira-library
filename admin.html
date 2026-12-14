@@ -163,6 +163,7 @@
     <div id="tab-books" class="hidden">
       <div class="toolbar">
         <input id="bookSearch" placeholder="بحث بالعنوان أو المؤلف" oninput="renderBooks()">
+        <button class="primary" onclick="openBookForm()">＋ إضافة كتاب</button>
         <select id="bookFilter" onchange="renderBooks()">
           <option value="all">كل الكتب</option>
           <option value="available">المتاحة</option>
@@ -170,7 +171,7 @@
         </select>
       </div>
       <div class="tablewrap"><table>
-        <thead><tr><th>#</th><th>الغلاف</th><th>العنوان</th><th>المؤلف</th><th>الحالة</th><th>النسخ</th><th>مدة الإعارة (أسابيع)</th></tr></thead>
+        <thead><tr><th>#</th><th>الغلاف</th><th>العنوان</th><th>المؤلف</th><th>الحالة</th><th>النسخ</th><th>مدة الإعارة (أسابيع)</th><th></th></tr></thead>
         <tbody id="bookBody"></tbody>
       </table></div>
     </div>
@@ -185,6 +186,35 @@
     </div>
   </section>
 </main>
+<div id="bookOverlay" class="overlay hidden" onclick="if(event.target===this) closeBookForm()"><div class="modal">
+  <div style="display:flex;justify-content:space-between;align-items:center"><h3 id="bookFormTitle">إضافة كتاب</h3><button onclick="closeBookForm()">✕</button></div>
+  <form id="bookForm" onsubmit="saveBook(event)">
+    <input type="hidden" id="bfId">
+    <label>عنوان الكتاب *</label><input id="bfTitle" required maxlength="200">
+    <label>المؤلف</label><input id="bfAuthor" maxlength="150">
+    <label>التصنيف</label>
+    <select id="bfCategory">
+      <option>القرآن وعلومه</option><option>الحديث والأذكار</option><option>التزكية والرقائق</option><option>الدعوة والإصلاح</option>
+      <option>الفقه والأصول</option><option>العقيدة</option><option>السيرة والتراجم</option><option>الفكر والقضايا المعاصرة</option>
+      <option>منهج زاد</option><option selected>متفرقات</option>
+    </select>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px">
+      <div><label>عدد الصفحات</label><input id="bfPages" maxlength="20"></div>
+      <div><label>عدد النسخ</label><input id="bfCopies" type="number" min="0" max="99" value="1"></div>
+      <div><label>الإعارة (أسابيع)</label><input id="bfLoan" type="number" min="1" max="8" value="2"></div>
+    </div>
+    <label>نبذة قصيرة</label><textarea id="bfShort" rows="2" maxlength="300"></textarea>
+    <label>وصف كامل</label><textarea id="bfFull" rows="4" maxlength="2000"></textarea>
+    <label>صورة الغلاف</label>
+    <div style="display:flex;gap:12px;align-items:center">
+      <img id="bfPreview" alt="" style="height:110px;border-radius:6px;display:none">
+      <input id="bfCover" type="file" accept="image/*" onchange="previewCover()">
+    </div>
+    <div class="small">تُصغَّر الصورة تلقائياً قبل الرفع.</div>
+    <div style="margin-top:16px;display:flex;gap:8px"><button class="primary" type="submit" style="flex:1;padding:11px">حفظ</button></div>
+    <div id="bfMsg" class="msg"></div>
+  </form>
+</div></div>
 <div id="memberOverlay" class="overlay hidden" onclick="if(event.target===this) closeMember()"><div class="modal" id="memberModal"></div></div>
 
 <script>
@@ -233,7 +263,7 @@
     const [r, m, b, p] = await Promise.all([
       sb.from("book_requests").select("*").order("created_at", { ascending: false }).limit(1000),
       sb.from("submissions").select("*").order("created_at", { ascending: false }).limit(1000),
-      sb.from("books").select("id,title,author,status,copies,loan_weeks,img,sort").order("sort", { ascending: true }),
+      sb.from("books").select("id,title,author,category,pages,status,copies,loan_weeks,img,sort,short_summary,full_summary").order("sort", { ascending: true }),
       sb.from("profiles").select("*").order("created_at", { ascending: false }).limit(2000)
     ]);
     [r, m, b, p].forEach(x => { if (x.error) console.warn(x.error.message); });
@@ -380,7 +410,7 @@
     const rows = data.books.filter(b => (f === "all" || b.status === f) && (!q || [b.title, b.author].join(" ").includes(q)));
     $("bookBody").innerHTML = rows.map(b => `<tr>
       <td class="small">${b.id}</td>
-      <td>${b.img ? `<img src="/${esc(b.img)}" alt="" style="height:54px;border-radius:4px">` : ""}</td>
+      <td>${b.img ? `<img src="${coverUrl(b.img)}" alt="" style="height:54px;border-radius:4px">` : ""}</td>
       <td><b>${esc(b.title)}</b></td>
       <td class="small">${esc(b.author || "")}</td>
       <td><select onchange="updateBook(${b.id}, {status:this.value}, this)">
@@ -388,6 +418,7 @@
         <option value="borrowed" ${b.status === "borrowed" ? "selected" : ""}>مستعار</option></select></td>
       <td><input type="number" min="0" max="99" value="${b.copies}" style="width:70px" onchange="updateBook(${b.id}, {copies: Math.max(0, parseInt(this.value)||0)}, this)"></td>
       <td><input type="number" min="1" max="8" value="${b.loan_weeks}" style="width:70px" onchange="updateBook(${b.id}, {loan_weeks: Math.min(8, Math.max(1, parseInt(this.value)||2))}, this)"></td>
+      <td style="white-space:nowrap"><button onclick="openBookForm(${b.id})">تعديل</button> <button onclick="deleteBook(${b.id})" style="color:var(--red)">حذف</button></td>
     </tr>`).join("") || `<tr><td colspan="7" class="empty">لا توجد كتب</td></tr>`;
   }
   async function updateBook(id, patch, el) {
@@ -395,6 +426,75 @@
     const { error } = await sb.from("books").update(patch).eq("id", id);
     alertSave(el, !error, error && error.message);
     if (!error) Object.assign(data.books.find(b => b.id === id) || {}, patch);
+  }
+
+  const coverUrl = img => /^https?:/.test(img || "") ? img : "/" + (img || "");
+
+  function openBookForm(id) {
+    const b = id ? data.books.find(x => x.id === id) : null;
+    $("bookFormTitle").textContent = b ? "تعديل كتاب" : "إضافة كتاب";
+    $("bfId").value = b ? b.id : "";
+    $("bfTitle").value = b ? b.title : ""; $("bfAuthor").value = b ? (b.author || "") : "";
+    $("bfCategory").value = b && b.category ? b.category : "متفرقات";
+    $("bfPages").value = b ? (b.pages || "") : ""; $("bfCopies").value = b ? b.copies : 1; $("bfLoan").value = b ? b.loan_weeks : 2;
+    $("bfShort").value = b ? (b.short_summary || "") : ""; $("bfFull").value = b ? (b.full_summary || "") : "";
+    $("bfCover").value = ""; const p = $("bfPreview");
+    if (b && b.img) { p.src = coverUrl(b.img); p.style.display = "block"; } else { p.style.display = "none"; }
+    $("bfMsg").style.display = "none";
+    $("bookOverlay").classList.remove("hidden");
+  }
+  function closeBookForm() { $("bookOverlay").classList.add("hidden"); }
+  function previewCover() { const f = $("bfCover").files[0]; if (!f) return; const p = $("bfPreview"); p.src = URL.createObjectURL(f); p.style.display = "block"; }
+
+  function shrinkImage(file) {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => {
+        const H = 450, scale = Math.min(1, H / img.height);
+        const c = document.createElement("canvas"); c.width = Math.round(img.width * scale); c.height = Math.round(img.height * scale);
+        c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+        c.toBlob(b => b ? resolve(b) : reject("image"), "image/jpeg", 0.8);
+      };
+      img.onerror = () => reject("لم يمكن قراءة الصورة");
+      img.src = URL.createObjectURL(file);
+    });
+  }
+
+  async function saveBook(e) {
+    e.preventDefault();
+    const m = $("bfMsg"); m.style.display = "block"; m.textContent = "جاري الحفظ...";
+    const id = parseInt($("bfId").value) || null;
+    const row = {
+      title: $("bfTitle").value.trim(), author: $("bfAuthor").value.trim() || null, category: $("bfCategory").value,
+      pages: $("bfPages").value.trim() || null, copies: Math.max(0, parseInt($("bfCopies").value) || 0),
+      loan_weeks: Math.min(8, Math.max(1, parseInt($("bfLoan").value) || 2)),
+      short_summary: $("bfShort").value.trim() || null, full_summary: $("bfFull").value.trim() || $("bfShort").value.trim() || null,
+      updated_at: new Date().toISOString()
+    };
+    try {
+      const bookId = id || (Math.max(0, ...data.books.map(b => b.id)) + 1);
+      const file = $("bfCover").files[0];
+      if (file) {
+        const blob = await shrinkImage(file);
+        const path = `book_${bookId}_${Date.now()}.jpg`;
+        const up = await sb.storage.from("covers").upload(path, blob, { contentType: "image/jpeg", upsert: true });
+        if (up.error) throw up.error;
+        row.img = sb.storage.from("covers").getPublicUrl(path).data.publicUrl;
+      }
+      let res;
+      if (id) res = await sb.from("books").update(row).eq("id", id);
+      else res = await sb.from("books").insert({ ...row, id: bookId, status: "available", sort: Math.max(0, ...data.books.map(b => b.sort || 0)) + 1 });
+      if (res.error) throw res.error;
+      closeBookForm(); await loadAll(); showTab("books");
+    } catch (err) { m.textContent = "تعذّر الحفظ: " + (err.message || err); }
+  }
+
+  async function deleteBook(id) {
+    const b = data.books.find(x => x.id === id);
+    if (!b || !confirm(`حذف كتاب «${b.title}» من المكتبة نهائياً؟`)) return;
+    const { error } = await sb.from("books").delete().eq("id", id);
+    if (error) { alert("تعذّر الحذف: " + error.message); return; }
+    loadAll();
   }
 
   function renderMembers() {
