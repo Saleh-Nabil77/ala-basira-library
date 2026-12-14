@@ -274,7 +274,8 @@
     $("stOut").textContent = data.requests.filter(x => x.status === "handed_over").length;
     $("stMsgs").textContent = newMsg; $("cMessages").textContent = newMsg;
     $("stMembers").textContent = data.members.length;
-    $("cLoans").textContent = data.requests.filter(x => x.status === "handed_over").length;
+    const extReq = data.requests.filter(x => x.status === "handed_over" && x.extension_requested_at).length;
+    $("cLoans").textContent = data.requests.filter(x => x.status === "handed_over").length + (extReq ? " • " + extReq + " تمديد" : "");
     try {
       const { data: ready } = await sb.rpc("reminders_ready");
       const bn = $("reminderBanner"); bn.classList.remove("hidden");
@@ -320,8 +321,14 @@
       <td><input type="date" value="${toDateInput(r.due_at)}" onchange="setDue('${r.id}', this.value, this)"></td>
       <td><span class="left ${t.cls}">${t.text}</span></td>
       <td class="small">${r.reminder_sent_at ? "✉️ أُرسل " + fmtDay(r.reminder_sent_at) : "—"}</td>
-      <td>${waReminderLink(r)}<div style="margin-top:6px"><button onclick="updateRequest('${r.id}', {status:'returned'}, this)">✔ أُرجع</button></div></td>
+      <td>${r.extension_requested_at ? `<div style="background:#fbe9c4;border-radius:8px;padding:6px 8px;margin-bottom:6px"><b>🔔 يطلب تمديد المدة</b><div style="margin-top:4px;display:flex;gap:4px;flex-wrap:wrap"><button class="primary" onclick="decideExt('${r.id}', true, 7)">+ أسبوع</button><button onclick="decideExt('${r.id}', true, 14)">+ أسبوعين</button><button onclick="decideExt('${r.id}', false)">رفض</button></div></div>` : ""}${r.extension_count ? `<div class="small">مُدّد ${r.extension_count} مرة</div>` : ""}${waReminderLink(r)}<div style="margin-top:6px"><button onclick="updateRequest('${r.id}', {status:'returned'}, this)">✔ أُرجع</button></div></td>
     </tr>`; }).join("") : `<tr><td colspan="7" class="empty">لا توجد كتب مع المستعيرين حالياً</td></tr>`;
+  }
+
+  async function decideExt(id, approve, days) {
+    const { data: res, error } = await sb.rpc("decide_extension", { req: id, approve, days: days || 7 });
+    if (error || res !== "ok") { alert("تعذّر الحفظ: " + (error ? error.message : res)); return; }
+    loadAll();
   }
 
   async function setDue(id, val, el) {
