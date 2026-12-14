@@ -450,6 +450,11 @@
     .book-card .book-cover-shadow { transition: transform 0.2s ease; }
     .book-card:hover .book-cover-shadow { transform: translateY(-3px); }
 
+    /* أسهم شريط التصنيفات */
+    .cat-arrow { position:absolute; top:50%; transform:translateY(-60%); z-index:2; width:34px; height:34px; border-radius:999px;
+                 background:#1f4a2c; color:#fff; font-size:22px; line-height:30px; font-weight:700; border:none; cursor:pointer;
+                 box-shadow:0 2px 8px rgba(0,0,0,.25); }
+    .cat-arrow.hidden-arrow { opacity:0; pointer-events:none; }
     /* أزرار الأقسام أعلى الصفحة */
     .top-tabs { display:flex; gap:6px; overflow-x:auto; scrollbar-width:none; -webkit-overflow-scrolling:touch;
                 order:3; width:100%; margin-top:2px; }
@@ -1027,8 +1032,12 @@
         </div>
 
         <!-- شرائح تصفية التصنيفات -->
-        <div id="categoryFilterBar" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+        <div style="position:relative">
+          <button type="button" id="catPrev" aria-label="التصنيفات السابقة" onclick="scrollCategories(1)" class="cat-arrow" style="right:0">›</button>
+        <div id="categoryFilterBar" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1" style="scroll-behavior:smooth;padding-inline:40px">
           <!-- يتم توليدها عبر JavaScript -->
+        </div>
+          <button type="button" id="catNext" aria-label="التصنيفات التالية" onclick="scrollCategories(-1)" class="cat-arrow" style="left:0">‹</button>
         </div>
       </div>
 
@@ -2169,6 +2178,7 @@
     function renderCategoryFilters() {
       const categories = ["الكل", "القرآن وعلومه", "الحديث والأذكار", "العقيدة", "الفقه والأصول", "السيرة والتراجم", "التزكية والرقائق", "الدعوة والإصلاح", "الفكر والقضايا المعاصرة", "منهج زاد", "متفرقات"];
       const bar = document.getElementById("categoryFilterBar");
+      setTimeout(updateCategoryArrows, 50);
       bar.innerHTML = categories.map(cat => {
         const isActive = selectedCategory === cat;
         return `
@@ -2181,6 +2191,26 @@
         `;
       }).join("");
     }
+
+    function scrollCategories(dir) {
+      const bar = document.getElementById("categoryFilterBar");
+      if (bar) bar.scrollBy({ left: dir * Math.max(160, bar.clientWidth * 0.6), behavior: "smooth" });
+      setTimeout(updateCategoryArrows, 350);
+    }
+    function updateCategoryArrows() {
+      const bar = document.getElementById("categoryFilterBar");
+      if (!bar) return;
+      const max = bar.scrollWidth - bar.clientWidth;
+      const pos = Math.abs(bar.scrollLeft);           // RTL: scrollLeft is 0 at the start and negative going left
+      document.getElementById("catPrev")?.classList.toggle("hidden-arrow", pos < 4);
+      document.getElementById("catNext")?.classList.toggle("hidden-arrow", pos > max - 4 || max <= 4);
+    }
+    window.addEventListener("resize", updateCategoryArrows);
+    document.addEventListener("DOMContentLoaded", () => {
+      const bar = document.getElementById("categoryFilterBar");
+      if (bar) { bar.addEventListener("scroll", updateCategoryArrows, { passive: true });
+        bar.addEventListener("wheel", e => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { bar.scrollLeft -= e.deltaY; e.preventDefault(); } }, { passive: false }); }
+    });
 
     function selectCategory(cat) {
       selectedCategory = cat;

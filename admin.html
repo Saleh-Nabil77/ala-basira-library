@@ -109,13 +109,14 @@
       <button data-tab="messages" onclick="showTab('messages')">ملاحظات للإدارة والتبرعات<span class="count" id="cMessages">0</span></button>
       <button data-tab="books" onclick="showTab('books')">الكتب</button>
       <button data-tab="members" onclick="showTab('members')">الأعضاء</button>
+      <button data-tab="admins" onclick="showTab('admins')">المشرفون</button>
       <button onclick="loadAll()" style="margin-inline-start:auto">↻ تحديث</button>
     </div>
 
     <!-- الكتب مع المستعيرين -->
     <div id="tab-loans">
       <div id="reminderBanner" class="banner hidden"></div>
-      <div class="toolbar"><input id="loanSearch" placeholder="بحث بالاسم أو الكتاب" oninput="renderLoans()"></div>
+      <div class="toolbar"><button class="primary" onclick="openRequestForm(null, 'handed_over')">＋ تسجيل إعارة</button><input id="loanSearch" placeholder="بحث بالاسم أو الكتاب" oninput="renderLoans()"></div>
       <div class="tablewrap"><table>
         <thead><tr><th>المستعير</th><th>الكتاب</th><th>استلمه</th><th>موعد الإرجاع</th><th>المتبقي</th><th>تذكير</th><th></th></tr></thead>
         <tbody id="loanBody"></tbody>
@@ -136,9 +137,10 @@
           <option value="cancelled">ملغى</option>
         </select>
         <input id="reqSearch" placeholder="بحث بالاسم أو الكتاب" oninput="renderRequests()">
+        <button class="primary" onclick="openRequestForm(null, 'new')">＋ إضافة طلب</button>
       </div>
       <div class="tablewrap"><table>
-        <thead><tr><th>التاريخ</th><th>الكتاب</th><th>النوع</th><th>العضو</th><th>الاستلام / البدء</th><th>الحالة</th><th>ملاحظة</th></tr></thead>
+        <thead><tr><th>التاريخ</th><th>الكتاب</th><th>النوع</th><th>العضو</th><th>الاستلام / البدء</th><th>الحالة</th><th>ملاحظة</th><th></th></tr></thead>
         <tbody id="reqBody"></tbody>
       </table></div>
     </div>
@@ -146,6 +148,7 @@
     <!-- الرسائل -->
     <div id="tab-messages" class="hidden">
       <div class="toolbar">
+        <button class="primary" onclick="openMessageForm()">＋ إضافة</button>
         <select id="msgFilter" onchange="renderMessages()">
           <option value="open">غير المنجزة</option>
           <option value="all">الكل</option>
@@ -154,7 +157,7 @@
         </select>
       </div>
       <div class="tablewrap"><table>
-        <thead><tr><th>التاريخ</th><th>النوع</th><th>المحتوى</th><th>الحالة</th></tr></thead>
+        <thead><tr><th>التاريخ</th><th>النوع</th><th>المحتوى</th><th>الحالة</th><th></th></tr></thead>
         <tbody id="msgBody"></tbody>
       </table></div>
     </div>
@@ -178,14 +181,32 @@
 
     <!-- الأعضاء -->
     <div id="tab-members" class="hidden">
-      <div class="toolbar"><input id="memSearch" placeholder="بحث بالاسم أو البريد أو الجوال" oninput="renderMembers()"></div>
+      <div class="toolbar"><input id="memSearch" placeholder="بحث بالاسم أو البريد أو الجوال" oninput="renderMembers()"><span class="small">الأعضاء الجدد يسجّلون من الموقع (زر «تسجيل الدخول» ← «حساب جديد»).</span></div>
       <div class="tablewrap"><table>
-        <thead><tr><th>الاسم</th><th>الجوال</th><th>البريد</th><th>تاريخ التسجيل</th><th>الطلبات</th></tr></thead>
+        <thead><tr><th>الاسم</th><th>الجوال</th><th>البريد</th><th>تاريخ التسجيل</th><th>الطلبات</th><th></th></tr></thead>
         <tbody id="memBody"></tbody>
       </table></div>
     </div>
+    <!-- المشرفون -->
+    <div id="tab-admins" class="hidden">
+      <div class="toolbar">
+        <input id="newAdminEmail" type="email" dir="ltr" placeholder="email@example.com" style="min-width:260px">
+        <button class="primary" onclick="addAdmin()">＋ إضافة مشرف</button>
+      </div>
+      <div class="tablewrap"><table>
+        <thead><tr><th>البريد</th><th>له حساب في الموقع؟</th><th></th></tr></thead>
+        <tbody id="adminBody"></tbody>
+      </table></div>
+      <p class="small">المشرف يحتاج أن ينشئ حساباً في الموقع بنفس البريد، ثم يفتح هذه الصفحة.</p>
+    </div>
   </section>
 </main>
+<div id="formOverlay" class="overlay hidden" onclick="if(event.target===this) closeForm()"><div class="modal">
+  <div style="display:flex;justify-content:space-between;align-items:center"><h3 id="formTitle"></h3><button onclick="closeForm()">✕</button></div>
+  <form id="genericForm" onsubmit="submitGenericForm(event)"><div id="formFields"></div>
+    <div style="margin-top:16px"><button class="primary" type="submit" style="width:100%;padding:11px">حفظ</button></div>
+    <div id="formMsg" class="msg"></div></form>
+</div></div>
 <div id="bookOverlay" class="overlay hidden" onclick="if(event.target===this) closeBookForm()"><div class="modal">
   <div style="display:flex;justify-content:space-between;align-items:center"><h3 id="bookFormTitle">إضافة كتاب</h3><button onclick="closeBookForm()">✕</button></div>
   <form id="bookForm" onsubmit="saveBook(event)">
@@ -256,18 +277,19 @@
 
   function showTab(t) {
     document.querySelectorAll(".tabs button[data-tab]").forEach(b => b.classList.toggle("active", b.dataset.tab === t));
-    ["loans", "requests", "messages", "books", "members"].forEach(x => $("tab-" + x).classList.toggle("hidden", x !== t));
+    ["loans", "requests", "messages", "books", "members", "admins"].forEach(x => $("tab-" + x).classList.toggle("hidden", x !== t));
   }
 
   async function loadAll() {
-    const [r, m, b, p] = await Promise.all([
+    const [r, m, b, p, a] = await Promise.all([
       sb.from("book_requests").select("*").order("created_at", { ascending: false }).limit(1000),
       sb.from("submissions").select("*").order("created_at", { ascending: false }).limit(1000),
       sb.from("books").select("id,title,author,category,pages,status,copies,loan_weeks,img,sort,short_summary,full_summary").order("sort", { ascending: true }),
-      sb.from("profiles").select("*").order("created_at", { ascending: false }).limit(2000)
+      sb.from("profiles").select("*").order("created_at", { ascending: false }).limit(2000),
+      sb.from("admins").select("email").order("email")
     ]);
-    [r, m, b, p].forEach(x => { if (x.error) console.warn(x.error.message); });
-    data = { requests: r.data || [], messages: m.data || [], books: b.data || [], members: p.data || [] };
+    [r, m, b, p, a].forEach(x => { if (x.error) console.warn(x.error.message); });
+    data = { requests: r.data || [], messages: m.data || [], books: b.data || [], members: p.data || [], admins: a.data || [] };
     const newReq = data.requests.filter(x => x.status === "new").length;
     const newMsg = data.messages.filter(x => x.status === "new").length;
     $("stNew").textContent = newReq; $("cRequests").textContent = newReq;
@@ -284,6 +306,7 @@
                              : "⚠️ تذكير البريد التلقائي غير مفعّل بعد (يحتاج ربط خدمة البريد Brevo). حتى ذلك الحين استخدم زر «تذكير واتساب».";
     } catch (e) {}
     renderLoans();
+    renderAdmins();
     renderRequests(); renderMessages(); renderBooks(); renderMembers();
   }
 
@@ -321,7 +344,7 @@
       <td><input type="date" value="${toDateInput(r.due_at)}" onchange="setDue('${r.id}', this.value, this)"></td>
       <td><span class="left ${t.cls}">${t.text}</span></td>
       <td class="small">${r.reminder_sent_at ? "✉️ أُرسل " + fmtDay(r.reminder_sent_at) : "—"}</td>
-      <td>${r.extension_requested_at ? `<div style="background:#fbe9c4;border-radius:8px;padding:6px 8px;margin-bottom:6px"><b>🔔 يطلب تمديد المدة</b><div style="margin-top:4px;display:flex;gap:4px;flex-wrap:wrap"><button class="primary" onclick="decideExt('${r.id}', true, 7)">+ أسبوع</button><button onclick="decideExt('${r.id}', true, 14)">+ أسبوعين</button><button onclick="decideExt('${r.id}', false)">رفض</button></div></div>` : ""}${r.extension_count ? `<div class="small">مُدّد ${r.extension_count} مرة</div>` : ""}${waReminderLink(r)}<div style="margin-top:6px"><button onclick="updateRequest('${r.id}', {status:'returned'}, this)">✔ أُرجع</button></div></td>
+      <td>${r.extension_requested_at ? `<div style="background:#fbe9c4;border-radius:8px;padding:6px 8px;margin-bottom:6px"><b>🔔 يطلب تمديد المدة</b><div style="margin-top:4px;display:flex;gap:4px;flex-wrap:wrap"><button class="primary" onclick="decideExt('${r.id}', true, 7)">+ أسبوع</button><button onclick="decideExt('${r.id}', true, 14)">+ أسبوعين</button><button onclick="decideExt('${r.id}', false)">رفض</button></div></div>` : ""}${r.extension_count ? `<div class="small">مُدّد ${r.extension_count} مرة</div>` : ""}${waReminderLink(r)}<div style="margin-top:6px;display:flex;gap:4px;flex-wrap:wrap"><button onclick="updateRequest('${r.id}', {status:'returned'}, this)">✔ أُرجع</button><button onclick="openRequestForm('${r.id}')">تعديل</button><button onclick="deleteRequest('${r.id}')" style="color:var(--red)">حذف</button></div></td>
     </tr>`; }).join("") : `<tr><td colspan="7" class="empty">لا توجد كتب مع المستعيرين حالياً</td></tr>`;
   }
 
@@ -378,7 +401,8 @@
         <td class="small">${esc(r.pickup || "")}<br>${esc(r.start_date || "")}</td>
         <td><select onchange="updateRequest('${r.id}', {status:this.value}, this)">${opts}</select></td>
         <td><input value="${esc(r.notes || "")}" placeholder="ملاحظة داخلية" onchange="updateRequest('${r.id}', {notes:this.value.slice(0,500) || null}, this)"></td>
-      </tr>`; }).join("") : `<tr><td colspan="7" class="empty">لا توجد طلبات</td></tr>`;
+        <td style="white-space:nowrap"><button onclick="openRequestForm('${r.id}')">تعديل</button> <button onclick="deleteRequest('${r.id}')" style="color:var(--red)">حذف</button></td>
+      </tr>`; }).join("") : `<tr><td colspan="8" class="empty">لا توجد طلبات</td></tr>`;
   }
 
   async function updateRequest(id, patch, el) {
@@ -404,7 +428,8 @@
       const opts = Object.entries(MSG_STATUS).map(([k, v]) => `<option value="${k}" ${k === m.status ? "selected" : ""}>${v}</option>`).join("");
       const content = Object.entries(m.data || {}).map(([k, v]) => `<div><b>${esc(k)}:</b> ${esc(v)}</div>`).join("");
       return `<tr><td class="small">${fmt(m.created_at)}</td><td><span class="pill">${KIND[m.kind] || m.kind}</span></td><td>${content}</td>
-        <td><select onchange="updateMessage('${m.id}', this.value, this)">${opts}</select></td></tr>`; }).join("") : `<tr><td colspan="4" class="empty">لا توجد رسائل</td></tr>`;
+        <td><select onchange="updateMessage('${m.id}', this.value, this)">${opts}</select></td>
+        <td style="white-space:nowrap"><button onclick="openMessageForm('${m.id}')">تعديل</button> <button onclick="deleteMessage('${m.id}')" style="color:var(--red)">حذف</button></td></tr>`; }).join("") : `<tr><td colspan="5" class="empty">لا توجد رسائل</td></tr>`;
   }
   async function updateMessage(id, status, el) {
     const { error } = await sb.from("submissions").update({ status }).eq("id", id);
@@ -510,7 +535,153 @@
     $("memBody").innerHTML = rows.length ? rows.map(m => `<tr>
       <td><button class="linkbtn" onclick="openMember('${m.id}')">${esc(m.full_name || m.email || "عضو")}</button></td><td>${waLink(m.phone)}</td>
       <td dir="ltr" style="text-align:right">${esc(m.email || "")}</td><td class="small">${fmt(m.created_at)}</td>
-      <td>${data.requests.filter(r => r.user_id === m.id).length}</td></tr>`).join("") : `<tr><td colspan="5" class="empty">لا يوجد أعضاء بعد</td></tr>`;
+      <td>${data.requests.filter(r => r.user_id === m.id).length}</td>
+      <td style="white-space:nowrap"><button onclick="openMemberForm('${m.id}')">تعديل</button> <button onclick="deleteMember('${m.id}')" style="color:var(--red)">حذف</button></td></tr>`).join("") : `<tr><td colspan="6" class="empty">لا يوجد أعضاء بعد</td></tr>`;
+  }
+
+  // ================== نموذج عام للإضافة والتعديل ==================
+  let formHandler = null;
+  function openForm(title, fields, onSave) {
+    $("formTitle").textContent = title;
+    $("formFields").innerHTML = fields.map(f => {
+      const v = f.value == null ? "" : f.value;
+      let input;
+      if (f.type === "select") input = `<select id="ff_${f.key}">${f.options.map(([val, lab]) => `<option value="${esc(val)}" ${String(val) === String(v) ? "selected" : ""}>${esc(lab)}</option>`).join("")}</select>`;
+      else if (f.type === "textarea") input = `<textarea id="ff_${f.key}" rows="${f.rows || 3}">${esc(v)}</textarea>`;
+      else input = `<input id="ff_${f.key}" type="${f.type || "text"}" value="${esc(v)}" ${f.required ? "required" : ""} ${f.dir ? `dir="${f.dir}"` : ""} ${f.list ? `list="${f.list}"` : ""}>`;
+      return `<label>${esc(f.label)}${f.required ? " *" : ""}</label>${input}${f.hint ? `<div class="small">${esc(f.hint)}</div>` : ""}`;
+    }).join("") + (fields.some(f => f.list === "booksList") ? `<datalist id="booksList">${data.books.map(b => `<option value="${b.id} — ${esc(b.title)}">`).join("")}</datalist>` : "")
+      + (fields.some(f => f.list === "membersList") ? `<datalist id="membersList">${data.members.map(m => `<option value="${esc(m.email)}">${esc(m.full_name || "")}</option>`).join("")}</datalist>` : "");
+    formHandler = { fields, onSave };
+    $("formMsg").style.display = "none";
+    $("formOverlay").classList.remove("hidden");
+  }
+  function closeForm() { $("formOverlay").classList.add("hidden"); }
+  async function submitGenericForm(e) {
+    e.preventDefault();
+    const vals = {}; formHandler.fields.forEach(f => vals[f.key] = $("ff_" + f.key).value.trim());
+    const m = $("formMsg"); m.style.display = "block"; m.textContent = "جاري الحفظ...";
+    try { await formHandler.onSave(vals); closeForm(); await loadAll(); }
+    catch (err) { m.textContent = "تعذّر الحفظ: " + (err.message || err); }
+  }
+  const toDateTimeISO = d => d ? new Date(d + "T20:00:00+08:00").toISOString() : null;
+
+  // ---- الطلبات والإعارات ----
+  function openRequestForm(id, defaultStatus) {
+    const r = id ? data.requests.find(x => x.id === id) : null;
+    const statusOpts = Object.entries(STATUS);
+    if (r) {
+      openForm("تعديل الطلب", [
+        { key: "book", label: "الكتاب (اكتب للبحث)", list: "booksList", value: r.book_id ? `${r.book_id} — ${r.book_title}` : r.book_title, required: true },
+        { key: "name", label: "اسم المستعير", value: r.name },
+        { key: "phone", label: "الجوال", value: r.phone, dir: "ltr" },
+        { key: "pickup", label: "طريقة الاستلام", value: r.pickup },
+        { key: "start_date", label: "تاريخ البدء", value: r.start_date },
+        { key: "status", label: "الحالة", type: "select", options: statusOpts, value: r.status },
+        { key: "due", label: "موعد الإرجاع", type: "date", value: toDateInput(r.due_at) },
+        { key: "notes", label: "ملاحظة داخلية", type: "textarea", value: r.notes }
+      ], async v => {
+        const bookId = parseInt(v.book); const book = data.books.find(b => b.id === bookId);
+        const patch = { name: v.name || null, phone: v.phone || null, pickup: v.pickup || null, start_date: v.start_date || null, notes: v.notes || null };
+        if (book) { patch.book_id = book.id; patch.book_title = book.title; }
+        let res = await sb.from("book_requests").update(patch).eq("id", id); if (res.error) throw res.error;
+        if (v.status !== r.status) { res = await sb.from("book_requests").update({ status: v.status }).eq("id", id); if (res.error) throw res.error; }
+        const due = toDateTimeISO(v.due);
+        if (due && v.due !== toDateInput(r.due_at)) { res = await sb.from("book_requests").update({ due_at: due }).eq("id", id); if (res.error) throw res.error; }
+      });
+    } else {
+      openForm(defaultStatus === "handed_over" ? "تسجيل إعارة جديدة" : "إضافة طلب جديد", [
+        { key: "book", label: "الكتاب (اكتب للبحث واختر)", list: "booksList", required: true },
+        { key: "member", label: "بريد العضو (إن كان مسجلاً)", list: "membersList", dir: "ltr", hint: "اتركه فارغاً لمستعير بدون حساب" },
+        { key: "name", label: "اسم المستعير" },
+        { key: "phone", label: "الجوال", dir: "ltr" },
+        { key: "status", label: "الحالة", type: "select", options: statusOpts.filter(([k]) => ["new", "confirmed", "handed_over"].includes(k)), value: defaultStatus },
+        { key: "due", label: "موعد الإرجاع (اختياري — يُحسب تلقائياً)", type: "date" },
+        { key: "notes", label: "ملاحظة", type: "textarea" }
+      ], async v => {
+        const bookId = parseInt(v.book); if (!data.books.find(b => b.id === bookId)) throw new Error("اختر الكتاب من القائمة");
+        const mem = v.member ? data.members.find(m => (m.email || "").toLowerCase() === v.member.toLowerCase()) : null;
+        if (v.member && !mem) throw new Error("لا يوجد عضو بهذا البريد");
+        if (!mem && !v.name) throw new Error("اكتب اسم المستعير أو بريد العضو");
+        const { error } = await sb.rpc("admin_create_request", { p_book_id: bookId, p_name: v.name || (mem && mem.full_name) || "", p_phone: v.phone || (mem && mem.phone) || "",
+          p_member: mem ? mem.id : null, p_status: v.status, p_due: toDateTimeISO(v.due), p_notes: v.notes || null });
+        if (error) throw error;
+      });
+    }
+  }
+  async function deleteRequest(id) {
+    const r = data.requests.find(x => x.id === id);
+    if (!r || !confirm(`حذف طلب «${r.book_title}» لـ ${borrowerName(r)} نهائياً؟`)) return;
+    const { error } = await sb.from("book_requests").delete().eq("id", id);
+    if (error) return alert("تعذّر الحذف: " + error.message);
+    loadAll();
+  }
+
+  // ---- الرسائل والتبرعات ----
+  function openMessageForm(id) {
+    const m = id ? data.messages.find(x => x.id === id) : null;
+    const text = m ? Object.entries(m.data || {}).map(([k, v]) => `${k}: ${v}`).join("\n") : "";
+    openForm(m ? "تعديل الرسالة" : "إضافة رسالة / تبرع", [
+      { key: "kind", label: "النوع", type: "select", options: Object.entries(KIND), value: m ? m.kind : "feedback" },
+      { key: "status", label: "الحالة", type: "select", options: Object.entries(MSG_STATUS), value: m ? m.status : "new" },
+      { key: "content", label: "المحتوى (كل سطر: العنوان: القيمة)", type: "textarea", rows: 6, value: text }
+    ], async v => {
+      const d = {}; v.content.split("\n").forEach((line, i) => { if (!line.trim()) return; const k = line.indexOf(":"); if (k > 0) d[line.slice(0, k).trim()] = line.slice(k + 1).trim(); else d["سطر " + (i + 1)] = line.trim(); });
+      const row = { kind: v.kind, status: v.status, data: d };
+      const res = m ? await sb.from("submissions").update(row).eq("id", id) : await sb.from("submissions").insert({ ...row, site: "admin" });
+      if (res.error) throw res.error;
+    });
+  }
+  async function deleteMessage(id) {
+    if (!confirm("حذف هذه الرسالة نهائياً؟")) return;
+    const { error } = await sb.from("submissions").delete().eq("id", id);
+    if (error) return alert("تعذّر الحذف: " + error.message);
+    loadAll();
+  }
+
+  // ---- الأعضاء ----
+  function openMemberForm(id) {
+    const m = memberOf(id); if (!m) return;
+    openForm("تعديل بيانات العضو", [
+      { key: "full_name", label: "الاسم", value: m.full_name, required: true },
+      { key: "phone", label: "الجوال", value: m.phone, dir: "ltr" }
+    ], async v => {
+      const { error } = await sb.from("profiles").update({ full_name: v.full_name.slice(0, 120), phone: v.phone.slice(0, 40) }).eq("id", id);
+      if (error) throw error;
+    });
+  }
+  async function deleteMember(id) {
+    const m = memberOf(id); if (!m) return;
+    if (!confirm(`حذف حساب «${m.full_name || m.email}» نهائياً؟ طلباته السابقة تبقى في السجل.`)) return;
+    const { data: res, error } = await sb.rpc("admin_delete_member", { p_user: id });
+    const msgs = { self: "لا يمكنك حذف حسابك", is_admin: "هذا حساب مشرف — احذفه من قائمة المشرفين أولاً", not_found: "الحساب غير موجود" };
+    if (error || res !== "ok") return alert(error ? error.message : (msgs[res] || res));
+    loadAll();
+  }
+
+  // ---- المشرفون ----
+  function renderAdmins() {
+    const me = ($("whoEmail").textContent || "").toLowerCase();
+    $("adminBody").innerHTML = (data.admins || []).map(a => {
+      const has = data.members.some(m => (m.email || "").toLowerCase() === a.email);
+      return `<tr><td dir="ltr" style="text-align:right">${esc(a.email)}${a.email === me ? ' <span class="pill">أنت</span>' : ""}</td>
+        <td>${has ? "✅ نعم" : "— لم يسجّل بعد"}</td>
+        <td>${a.email === me ? "" : `<button onclick="removeAdmin('${esc(a.email)}')" style="color:var(--red)">إزالة</button>`}</td></tr>`;
+    }).join("") || `<tr><td colspan="3" class="empty">—</td></tr>`;
+  }
+  async function addAdmin() {
+    const email = $("newAdminEmail").value.trim();
+    if (!email) return;
+    const { data: res, error } = await sb.rpc("admin_set_admin", { p_email: email, p_add: true });
+    if (error || res !== "ok") return alert(error ? error.message : (res === "bad_email" ? "صيغة البريد غير صحيحة" : res));
+    $("newAdminEmail").value = ""; loadAll();
+  }
+  async function removeAdmin(email) {
+    if (!confirm(`إزالة ${email} من المشرفين؟`)) return;
+    const { data: res, error } = await sb.rpc("admin_set_admin", { p_email: email, p_add: false });
+    const msgs = { self: "لا يمكنك إزالة نفسك", last: "لا يمكن إزالة آخر مشرف" };
+    if (error || res !== "ok") return alert(error ? error.message : (msgs[res] || res));
+    loadAll();
   }
 
   sb.auth.onAuthStateChange(ev => { if (ev === "SIGNED_OUT") start(); });
