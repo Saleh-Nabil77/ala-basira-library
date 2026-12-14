@@ -1239,6 +1239,10 @@
             <div id="accountName" class="font-bold text-base sm:text-lg theme-text"></div>
             <div id="accountEmail" class="text-sm theme-muted mt-0.5" dir="ltr" style="text-align:right"></div>
           </div>
+          <div>
+            <div class="font-bold text-sm sm:text-base theme-text mb-2">📚 كتبي</div>
+            <div id="myLoansList" class="space-y-2 text-sm theme-muted">جاري التحميل...</div>
+          </div>
           <a id="accountAdminLink" href="/admin.html" class="hidden w-full text-center block py-3 rounded-xl border theme-border theme-text text-sm sm:text-base font-bold">لوحة الإدارة</a>
           <button type="button" onclick="logoutUser()" class="w-full py-3 rounded-xl border theme-border theme-text text-sm sm:text-base font-bold cursor-pointer">تسجيل الخروج</button>
         </div>
@@ -2655,6 +2659,7 @@
     function openAuthModal(tab) {
       setAuthNotice("");
       switchAuthTab(tab || (currentUser ? "account" : "login"));
+      if (currentUser && (tab || "account") === "account") loadMyLoans();
       if (typeof closeSidebar === "function") { try { closeSidebar(); } catch (e) {} }
       openModal("authModal");
     }
@@ -2755,6 +2760,55 @@
       e.target.reset();
       closeModal("authModal");
       showToast("تم تغيير كلمة المرور بنجاح");
+    }
+
+    // ---- كتبي: الكتب المستعارة وطلب تمديد المدة ----
+    const MY_STATUS = { new: "طلب جديد — بانتظار التأكيد", confirmed: "مؤكد — استلمه من الحلقة", handed_over: "معك الآن" };
+    function fmtDueLeft(due) {
+      if (!due) return "";
+      const ms = new Date(due) - new Date();
+      const days = Math.ceil(Math.abs(ms) / 86400000);
+      if (ms < 0) return `<span style="color:#b3261e;font-weight:700">متأخر ${days} يوم</span>`;
+      return `<span style="color:#1f4a2c;font-weight:700">باقي ${days} يوم</span>`;
+    }
+    async function loadMyLoans() {
+      const box = document.getElementById("myLoansList");
+      if (!box || !sb || !currentUser) return;
+      box.textContent = "جاري التحميل...";
+      const { data, error } = await sb.from("book_requests")
+        .select("id,book_title,status,due_at,extension_requested_at,extension_count,created_at")
+        .in("status", ["new", "confirmed", "handed_over"]).order("created_at", { ascending: false });
+      if (error) { box.textContent = "تعذّر تحميل كتبك"; return; }
+      if (!data || !data.length) { box.textContent = "لا توجد كتب مستعارة حالياً."; return; }
+      box.innerHTML = data.map(r => {
+        const due = r.due_at ? new Date(r.due_at).toLocaleDateString("ar-EG", { timeZone: "Asia/Kuala_Lumpur", weekday: "long", day: "numeric", month: "long" }) : "";
+        let action = "";
+        if (r.status === "handed_over") {
+          if (r.extension_requested_at) action = `<div class="text-xs font-bold mt-2" style="color:#a86b00">⏳ طلب التمديد قيد المراجعة</div>`;
+          else if ((r.extension_count || 0) >= 2) action = `<div class="text-xs mt-2">وصلت للحد الأقصى من التمديد (مرتان)</div>`;
+          else action = `<button type="button" onclick="requestLoanExtension('${r.id}', this)" class="mt-2 w-full py-2 rounded-xl btn-brand text-sm font-bold cursor-pointer">تمديد فترة الإستعارة</button>`;
+        }
+        return `<div class="theme-card-alt rounded-xl p-3">
+          <div class="font-bold theme-text">${r.book_title || ""}</div>
+          <div class="text-xs mt-0.5">${MY_STATUS[r.status] || ""}</div>
+          ${r.status === "handed_over" && due ? `<div class="text-xs mt-1">موعد الإرجاع: <b>${due}</b> — ${fmtDueLeft(r.due_at)}</div>` : ""}
+          ${action}
+        </div>`;
+      }).join("");
+    }
+    async function requestLoanExtension(id, btn) {
+      if (btn) { btn.disabled = true; btn.textContent = "جاري الإرسال..."; }
+      const { data, error } = await sb.rpc("request_extension", { req: id });
+      const msgs = { ok: "تم إرسال طلب التمديد للإدارة ✅", already_requested: "طلبك قيد المراجعة", limit: "وصلت للحد الأقصى من التمديد", not_borrowed: "لا يمكن التمديد لهذا الطلب" };
+      showToast(error ? "تعذّر الإرسال، حاول لاحقاً" : (msgs[data] || "تعذّر الإرسال"));
+      if (!error && data === "ok") {
+        try {
+          fetch(`https://formsubmit.co/ajax/${LIBRARY_NOTIFY_EMAIL}`, { method: "POST", headers: { "Content-Type": "application/json", "Accept": "application/json" },
+            body: JSON.stringify({ _subject: (IS_STAGING ? "[تجريبي] " : "") + "طلب تمديد استعارة", _template: "table", _captcha: "false",
+              "العضو": userDisplayName(currentUser), "البريد": currentUser.email, "الوقت": new Date().toLocaleString("en-GB", { timeZone: "Asia/Kuala_Lumpur" }) }), keepalive: true }).catch(() => {});
+        } catch (e) {}
+      }
+      loadMyLoans();
     }
 
     async function logoutUser() {
