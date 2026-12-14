@@ -852,10 +852,10 @@
         </div>
 
         <div class="flex items-center justify-between gap-3">
-          <div id="carouselDotsContainer" class="flex items-center gap-2" aria-label="مؤشر شرائح الكتب">
+          <div id="carouselDotsContainer" class="flex items-center gap-2 min-w-0 overflow-hidden" aria-label="مؤشر شرائح الكتب">
             <!-- يتم توليد النقاط عبر JavaScript -->
           </div>
-          <button type="button" onclick="switchMainTab('library')" class="text-sm font-bold text-[#1f4a2c] hover:underline cursor-pointer">
+          <button type="button" onclick="switchMainTab('library')" class="text-sm font-bold text-[#1f4a2c] hover:underline cursor-pointer whitespace-nowrap flex-shrink-0">
             كل الكتب ←
           </button>
         </div>
@@ -2042,7 +2042,17 @@
       if (!dotsContainer) return;
 
       const totalSlides = getTotalCarouselSlides();
-      dotsContainer.innerHTML = Array.from({ length: totalSlides }, (_, idx) => {
+      // نعرض 7 نقاط كحد أقصى حول الشريحة الحالية + عدّاد، حتى لا تخرج النقاط عن الإطار
+      const MAX_DOTS = 7;
+      let from = 0, to = totalSlides;
+      if (totalSlides > MAX_DOTS) {
+        from = Math.min(Math.max(0, currentCarouselSlide - Math.floor(MAX_DOTS / 2)), totalSlides - MAX_DOTS);
+        to = from + MAX_DOTS;
+      }
+      const counter = totalSlides > MAX_DOTS
+        ? `<span class="text-xs font-bold theme-muted whitespace-nowrap ms-1" dir="ltr">${currentCarouselSlide + 1} / ${totalSlides}</span>` : "";
+      dotsContainer.innerHTML = Array.from({ length: to - from }, (_, k) => {
+        const idx = from + k;
         const isActive = idx === currentCarouselSlide;
         return `
           <button type="button"
@@ -2051,11 +2061,12 @@
                   class="carousel-dot ${isActive ? "active" : ""} cursor-pointer">
           </button>
         `;
-      }).join("");
+      }).join("") + counter;
     }
 
     function updateActiveCarouselDot(slideIdx) {
       currentCarouselSlide = slideIdx;
+      if (getTotalCarouselSlides() > 7) { renderCarouselDots(); return; }
       const dots = document.querySelectorAll("#carouselDotsContainer .carousel-dot");
       dots.forEach((dot, idx) => {
         if (idx === slideIdx) {
