@@ -1921,6 +1921,7 @@
 
       const targetTab = views[tabName] ? tabName : "home";
       ["home", "circles", "library"].forEach(k => { const t = document.getElementById("nav-top-" + k); if (t) t.classList.toggle("active", k === targetTab); });
+      if (targetTab === "library") setTimeout(updateCategoryArrows, 60);
       document.body.classList.add("lib-view");
       document.body.classList.toggle("circ-view", targetTab === "circles" || targetTab === "home");
 
@@ -2206,6 +2207,12 @@
       document.getElementById("catNext")?.classList.toggle("hidden-arrow", pos > max - 4 || max <= 4);
     }
     window.addEventListener("resize", updateCategoryArrows);
+    if (window.ResizeObserver) {
+      document.addEventListener("DOMContentLoaded", () => {
+        const bar = document.getElementById("categoryFilterBar");
+        if (bar) new ResizeObserver(updateCategoryArrows).observe(bar);
+      });
+    }
     document.addEventListener("DOMContentLoaded", () => {
       const bar = document.getElementById("categoryFilterBar");
       if (bar) { bar.addEventListener("scroll", updateCategoryArrows, { passive: true });
